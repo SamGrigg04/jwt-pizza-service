@@ -89,11 +89,13 @@ test('create order with an unknown menu item', async () => {
   expect(fetchSpy).not.toHaveBeenCalled();
 });
 
-// a diner must not be able to dictate their own price (price is validated against the menu)
-test('create order with a tampered price is rejected', async () => {
-  const fetchSpy = mockFactory(true, {});
+// a diner must not be able to dictate their own price; the server forces the menu price
+test('create order ignores a tampered price and charges the menu price', async () => {
+  const fetchSpy = mockFactory(true, { reportUrl: 'https://factory.test/report', jwt: 'factory-jwt' });
   const order = { ...newOrder(), items: [{ menuId: menuItem.id, description: menuItem.title, price: 0 }] };
   const res = await request(app).post('/api/order').set(authHeader(diner.token)).send(order);
-  expect(res.status).toBe(400);
-  expect(fetchSpy).not.toHaveBeenCalled();
+  expect(res.status).toBe(200);
+  // the tampered 0 is replaced with the real menu price
+  expect(res.body.order.items[0].price).toBe(Number(menuItem.price));
+  expect(fetchSpy).toHaveBeenCalled();
 });
