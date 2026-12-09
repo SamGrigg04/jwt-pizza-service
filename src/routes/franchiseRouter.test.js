@@ -53,7 +53,15 @@ test('diner cannot create a franchise', async () => {
   expect(res.status).toBe(403);
 });
 
-// diner shouldn't be able to delete one either but they can
+test('diner cannot delete a franchise', async () => {
+  const res = await request(app).delete(`/api/franchise/${franchise.id}`).set(authHeader(otherDiner.token));
+  expect(res.status).toBe(403);
+});
+
+test('unauthenticated user cannot delete a franchise', async () => {
+  const res = await request(app).delete(`/api/franchise/${franchise.id}`);
+  expect(res.status).toBe(401);
+});
 
 test('create franchise with an unknown admin', async () => {
   const res = await request(app).post('/api/franchise').set(authHeader(admin.token)).send({ name: randomName(), admins: [{ email: `${randomName()}@nobody.com` }] });

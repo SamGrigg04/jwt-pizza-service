@@ -137,6 +137,18 @@ orderRouter.post(
   authRouter.authenticateToken,
   asyncHandler(async (req, res) => {
     const orderReq = req.body;
+
+    // Never trust client-supplied prices. Look each item up in the real menu
+    // and reject any unknown menuId or any price that doesn't match the menu.
+    const menu = await DB.getMenu();
+    const menuById = new Map(menu.map((m) => [m.id, m]));
+    for (const item of orderReq.items ?? []) {
+      const menuItem = menuById.get(item.menuId);
+      if (!menuItem || Number(item.price) !== Number(menuItem.price)) {
+        throw new StatusCodeError("invalid order item", 400);
+      }
+    }
+
     const order = await DB.addDinerOrder(req.user, orderReq);
     const start = Date.now();
     const factoryRequest = {

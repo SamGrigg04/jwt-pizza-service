@@ -38,6 +38,20 @@ test('user can update themselves', async () => {
   expect(loginRes.status).toBe(200);
 });
 
+// a name with SQL metacharacters must be stored as literal data, never interpreted as SQL
+test('user update is safe from SQL injection in the name', async () => {
+  const { user, token } = await registerDiner();
+  const trickyName = `Robert'); DROP TABLE user;--`;
+  const res = await request(app).put(`/api/user/${user.id}`).set(authHeader(token)).send({ name: trickyName, email: user.email });
+  expect(res.status).toBe(200);
+  expect(res.body.user).toMatchObject({ id: user.id, name: trickyName, email: user.email });
+
+  // the user table still exists and the name round-trips verbatim
+  const meRes = await request(app).get('/api/user/me').set(authHeader(res.body.token));
+  expect(meRes.status).toBe(200);
+  expect(meRes.body.name).toBe(trickyName);
+});
+
 // throws forbidden if a diner tries to updated a diner
 test('diner cannot update another user', async () => {
   const res = await request(app).put(`/api/user/${admin.user.id}`).set(authHeader(diner.token)).send({ name: 'hacked' });

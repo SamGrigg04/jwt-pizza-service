@@ -85,6 +85,15 @@ test('create order with an unknown menu item', async () => {
   const fetchSpy = mockFactory(true, {});
   const order = { ...newOrder(), items: [{ menuId: -1, description: 'ghost', price: 1 }] };
   const res = await request(app).post('/api/order').set(authHeader(diner.token)).send(order);
-  expect(res.status).toBe(500);
+  expect(res.status).toBe(400);
+  expect(fetchSpy).not.toHaveBeenCalled();
+});
+
+// a diner must not be able to dictate their own price (price is validated against the menu)
+test('create order with a tampered price is rejected', async () => {
+  const fetchSpy = mockFactory(true, {});
+  const order = { ...newOrder(), items: [{ menuId: menuItem.id, description: menuItem.title, price: 0 }] };
+  const res = await request(app).post('/api/order').set(authHeader(diner.token)).send(order);
+  expect(res.status).toBe(400);
   expect(fetchSpy).not.toHaveBeenCalled();
 });
